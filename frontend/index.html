@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvestSim</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        /* 색상 테마 정의 */
+        :root {
+            --bg-body: #1e1e2f;
+            --bg-card: #27293d;
+            --bg-input: #2d2e36;
+            /* 입력창 배경 밝기 조정 */
+            --text-main: #ffffff;
+            --text-sub: #cfcfcf;
+            --accent-red: #ff3e66;
+            --accent-blue: #00f2c3;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        /* 카드 및 텍스트 스타일 */
+        .card-header {
+            color: #ffffff !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: 600;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        th,
+        td,
+        label,
+        p,
+        div,
+        span {
+            color: var(--text-main);
+        }
+
+        .text-muted {
+            color: var(--text-sub) !important;
+        }
+
+        /* 입력 필드 디자인 개선 */
+        .form-control,
+        .form-select,
+        input {
+            background-color: var(--bg-input) !important;
+            border: 1px solid #555;
+            color: #ffffff !important;
+        }
+
+        .form-control:focus {
+            background-color: #3a3b45 !important;
+            color: #ffffff !important;
+            border-color: #e14eca;
+            box-shadow: none;
+        }
+
+        /* 플레이스홀더 가독성 개선 */
+        ::placeholder {
+            color: rgba(255, 255, 255, 0.5) !important;
+        }
+
+        /* 자동완성 배경색 문제 해결 */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus,
+        input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px var(--bg-input) inset !important;
+            -webkit-text-fill-color: white !important;
+        }
+
+        /* 텍스트 강조 색상 */
+        #my-money,
+        #total-asset,
+        #my-money-usd {
+            color: #ffffff !important;
+        }
+
+        .text-up {
+            color: var(--accent-red) !important;
+        }
+
+        .text-down {
+            color: var(--accent-blue) !important;
+        }
+
+        /* 사이드바 레이아웃 */
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(0deg, #ba54f5 0%, #e14eca 100%);
+            width: 250px;
+            position: fixed;
+            z-index: 100;
+        }
+
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.9);
+            margin: 10px 15px;
+        }
+
+        .sidebar .nav-link.active {
+            background: rgba(255, 255, 255, 0.25);
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 테이블 스타일 */
+        .table {
+            color: var(--text-main);
+            --bs-table-bg: transparent;
+        }
+
+        .table> :not(caption)>*>* {
+            background-color: transparent;
+            color: var(--text-main);
+            border-bottom-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .table-hover tbody tr:hover>* {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .dashboard-card-body {
+            height: 500px;
+            overflow-y: auto;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e1e2f;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+
+        /* 모달 및 팝업 */
+        #login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-body);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal {
+            z-index: 10000 !important;
+        }
+
+        .modal .nav-tabs {
+            border-bottom: 1px solid #555;
+        }
+
+        /* 탭 버튼 기본 상태 (비활성) */
+        .modal .nav-tabs .nav-link {
+            color: #adb5bd;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+        }
+
+        /* 탭 버튼 호버 상태 */
+        .modal .nav-tabs .nav-link:hover {
+            color: #fff;
+            border-color: transparent;
+            isolation: isolate;
+        }
+
+        /* 탭 버튼 활성 상태 (선택됨) */
+        .modal .nav-tabs .nav-link.active {
+            color: #fff !important;
+            background-color: transparent !important;
+            border: none;
+            border-bottom: 2px solid #e14eca !important;
+            font-weight: bold;
+        }
+
+        .modal-content {
+            background-color: var(--bg-card);
+            color: #fff;
+            border: 1px solid #555;
+        }
+
+        .modal-lg {
+            max-width: 800px;
+        }
+
+        .clickable-badge {
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #555;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .clickable-badge:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #fff;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="login-overlay">
+        <div class="card p-5 shadow-lg text-center" style="width: 400px;">
+            <h2 class="fw-bold mb-2" style="color: white !important;">Practice Trader</h2>
+            <p class="text-muted mb-4">Global Market Simulator</p>
+            <input type="text" id="login-id" class="form-control mb-3" placeholder="아이디를 입력하세요">
+            <input type="password" id="login-pw" class="form-control mb-4" placeholder="비밀번호를 입력하세요">
+            <button class="btn btn-light w-100 fw-bold py-2 mb-3" style="color: #e14eca;" onclick="login()">로그인</button>
+            <a href="#" class="text-decoration-none text-info small" data-bs-toggle="modal"
+                data-bs-target="#registerModal">회원가입</a>
+        </div>
+    </div>
+
+    <div class="modal fade" id="registerModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">회원가입</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="reg-id" class="form-control mb-2" placeholder="사용할 아이디">
+                    <input type="password" id="reg-pw" class="form-control" placeholder="사용할 비밀번호">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary w-100" onclick="register()">가입하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="chartModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="chart-title">차트 보기</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body" style="min-height: 400px;">
+                    <div id="apex-chart"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="timeTravelModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">타임머신</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-tabs mb-3" id="timeTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="tab-skip-link" data-bs-toggle="tab"
+                                data-bs-target="#skip-days-tab" type="button" role="tab">N일 건너뛰기</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tab-jump-link" data-bs-toggle="tab"
+                                data-bs-target="#jump-date-tab" type="button" role="tab">날짜로 이동</button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="skip-days-tab" role="tabpanel">
+                            <div class="input-group mb-3">
+                                <input type="number" id="skip-count" class="form-control" value="30" min="1">
+                                <button class="btn btn-primary" onclick="fastForward()">진행</button>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="jump-date-tab" role="tabpanel">
+                            <div class="input-group mb-3">
+                                <input type="date" id="target-date" class="form-control">
+                                <button class="btn btn-primary" onclick="jumpToDate()">이동</button>
+                            </div>
+                            <p class="small text-danger">* 휴장일을 선택하면 이동되지 않을 수 있습니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="exchangeModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i>환전소 (Exchange)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4 px-2">
+                        <span class="text-muted small">적용 환율</span>
+                        <span class="fs-5 fw-bold text-warning" id="ex-rate-display">1,300.00</span>
+                    </div>
+                    <ul class="nav nav-pills nav-fill mb-4" id="exTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold" id="tab-buy-usd" data-bs-toggle="pill"
+                                onclick="setExchangeMode('KRW_TO_USD')">🇰🇷 원화 ➡ 🇺🇸 달러</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="tab-sell-usd" data-bs-toggle="pill"
+                                onclick="setExchangeMode('USD_TO_KRW')">🇺🇸 달러 ➡ 🇰🇷 원화</button>
+                        </li>
+                    </ul>
+                    <div class="card bg-dark border-secondary mb-3">
+                        <div class="card-body">
+                            <label class="small text-muted mb-1">보내는 금액 (Source)</label>
+                            <div class="input-group mb-3">
+                                <input type="number" id="ex-input-source"
+                                    class="form-control form-control-lg fw-bold text-end" placeholder="0"
+                                    oninput="calcExchange('source')">
+                                <span class="input-group-text fw-bold" id="label-source"
+                                    style="min-width: 60px;">KRW</span>
+                            </div>
+                            <div class="text-center text-muted mb-3"><i class="bi bi-arrow-down-circle fs-4"></i></div>
+                            <label class="small text-muted mb-1">받는 금액 (Target)</label>
+                            <div class="input-group">
+                                <input type="number" id="ex-input-target"
+                                    class="form-control form-control-lg fw-bold text-end" placeholder="0"
+                                    oninput="calcExchange('target')">
+                                <span class="input-group-text fw-bold" id="label-target"
+                                    style="min-width: 60px;">USD</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between px-2 mb-3 small text-muted">
+                        <span>보유 원화: <span id="ex-bal-krw" class="text-white">0</span></span>
+                        <span>보유 달러: <span id="ex-bal-usd" class="text-white">0</span></span>
+                    </div>
+                    <button class="btn btn-success w-100 py-3 fw-bold fs-5" onclick="executeExchange()">환전 실행</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar d-flex flex-column p-3">
+        <a href="#" class="d-flex align-items-center mb-4 mx-3 text-white text-decoration-none">
+            <i class="bi bi-globe fs-4 me-2"></i>
+            <span class="fs-4 fw-bold">InvestSim</span></a>
+        <ul class="nav nav-pills flex-column mb-auto">
+            <li class="nav-item"><a href="#" class="nav-link active" onclick="switchTab('dashboard')">📊 대시보드</a></li>
+            <li><a href="#" class="nav-link" onclick="switchTab('portfolio')">💰 포트폴리오</a></li>
+            <li><a href="#" class="nav-link" onclick="switchTab('history')">📝 거래 내역</a></li>
+        </ul>
+        <div class="mt-auto p-3 bg-black bg-opacity-25 rounded text-center mb-3"><small
+                class="text-white-50">접속자</small><br><strong id="sidebar-username" class="fs-5">Guest</strong><button
+                class="btn btn-sm btn-outline-light w-100 mt-2" onclick="logout()">로그아웃</button></div>
+    </div>
+
+    <div class="main-content">
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column justify-content-center text-center">
+                        <div class="text-muted small mb-2">보유 현금</div>
+                        <div class="mb-3">
+                            <div class="fs-5 fw-bold text-white" id="my-money">0₩</div>
+                            <div class="fs-5 fw-bold text-success" id="my-money-usd">$0</div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary w-100" data-bs-toggle="modal"
+                            data-bs-target="#exchangeModal">환전하기</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column justify-content-center text-center">
+                        <div class="text-muted small mb-2">총 자산 (KRW 환산)</div>
+                        <div class="fs-3 fw-bold text-up" id="total-asset">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column justify-content-center text-center">
+                        <div class="text-muted small mb-2">USD/KRW</div>
+                        <div class="fs-4 fw-bold text-warning" id="current-rate">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card h-100 border-primary">
+                    <div class="card-body d-flex flex-column align-items-center justify-content-center text-center">
+                        <div class="mb-2">
+                            <div class="text-muted small">현재 날짜</div>
+                            <h4 class="fw-bold mb-0 text-info" id="sim-day">Loading...</h4>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary fw-bold px-3 py-2 text-nowrap d-flex align-items-center"
+                                onclick="nextDay()"><i class="bi bi-skip-forward-fill me-2"></i>1일</button>
+                            <button class="btn btn-outline-light px-3 py-2" data-bs-toggle="modal"
+                                data-bs-target="#timeTravelModal"><i class="bi bi-fast-forward-fill"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-dashboard" class="page-section">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="card h-100">
+                        <div class="card-header">글로벌 시세</div>
+                        <div class="card-body p-0 dashboard-card-body">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>종목명</th>
+                                        <th>현재가</th>
+                                        <th>통화</th>
+                                        <th>배당률</th>
+                                        <th>차트</th>
+                                        <th>주문</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="market-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-primary border-0">주문 (Order)</div>
+                        <div class="card-body dashboard-card-body">
+                            <div class="d-flex flex-column h-100 justify-content-center">
+                                <div class="mb-3"><label class="text-muted small mb-1">종목 선택</label><select
+                                        class="form-select" id="order-company">
+                                        <option value="">선택하세요</option>
+                                    </select></div>
+                                <div class="mb-3"><label class="text-muted small mb-1">가격 (<span
+                                            id="order-currency">KRW</span>)</label><input type="text"
+                                        class="form-control" id="order-price" readonly></div>
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-end mb-1">
+                                        <label class="text-muted small mb-0">수량</label>
+                                        <div class="small">
+                                            <span class="clickable-badge me-1 text-danger" onclick="setMax('buy')">매수최대:
+                                                <span id="max-buy">0</span></span>
+                                            <span class="clickable-badge text-info" onclick="setMax('sell')">매도최대: <span
+                                                    id="max-sell">0</span></span>
+                                        </div>
+                                    </div>
+                                    <input type="number" class="form-control" id="order-qty" value="1" min="1">
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6"><button class="btn btn-danger w-100 py-3 fw-bold"
+                                            onclick="sendOrder('buy')">매수</button></div>
+                                    <div class="col-6"><button class="btn btn-info text-white w-100 py-3 fw-bold"
+                                            onclick="sendOrder('sell')">매도</button></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header"><i class="bi bi-graph-up"></i> 내 자산 성장 추이</div>
+                        <div class="card-body">
+                            <div id="asset-chart" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-portfolio" class="page-section" style="display: none;">
+            <div class="row">
+                <div class="col-md-5">
+                    <div class="card">
+                        <div class="card-header">자산 구성</div>
+                        <div class="card-body d-flex justify-content-center">
+                            <div id="portfolio-chart" style="width: 100%; min-height: 300px;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="card h-100">
+                        <div class="card-header">보유 주식 상세</div>
+                        <div class="card-body p-0">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>종목</th>
+                                        <th>수량</th>
+                                        <th>평단가</th>
+                                        <th>현재가</th>
+                                        <th>통화</th>
+                                        <th>수익률</th>
+                                        <th>관리</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="portfolio-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-history" class="page-section" style="display: none;">
+            <div class="card">
+                <div class="card-header">거래 기록</div>
+                <div class="card-body p-0">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>실제 시간</th>
+                                <th>시뮬레이션 일자</th>
+                                <th>유형</th>
+                                <th>종목</th>
+                                <th>수량</th>
+                                <th>단가</th>
+                                <th>총액</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-list"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const companyPrices = {};
+        const companyCurrencies = {};
+        let userHoldings = {};
+        let userCashKRW = 0;
+        let userCashUSD = 0;
+        let currentExRate = 1300;
+        let chartInstance = null;
+        let assetChart = null;
+        let portfolioChart = null;
+        let currentExchangeMode = 'KRW_TO_USD';
+
+        // 페이지 로드 시 세션 체크
+        $(document).ready(function () { checkSession(); });
+
+        // 탭 전환 함수
+        function switchTab(tabName) {
+            $('.page-section').hide();
+            $('.nav-link').removeClass('active');
+            if (event && event.target) $(event.target).closest('.nav-link').addClass('active');
+            $('#tab-' + tabName).fadeIn(200, function () {
+                if (tabName === 'portfolio') loadPortfolio(false);
+                if (tabName === 'history') loadHistory();
+            });
+        }
+
+        // 로그인 상태 확인
+        function checkSession() {
+            $.ajax({
+                url: '/auth/me', method: 'GET',
+                success: (res) => {
+                    if (res.loggedIn) {
+                        $('#login-overlay').fadeOut();
+                        $('#sidebar-username').text(res.username);
+                        refreshAll();
+                    }
+                },
+                error: () => { $('#login-overlay').show(); }
+            });
+        }
+
+        // 전체 데이터 새로고침 컨트롤러
+        function refreshAll() {
+            loadStocks();
+            loadAssetHistory();
+
+            // 현재 탭에 따라 UI 갱신 여부 결정
+            if ($('#tab-portfolio').is(':visible')) {
+                loadPortfolio(false);
+            } else {
+                loadPortfolio(true);
+            }
+
+            if ($('#tab-history').is(':visible')) {
+                loadHistory();
+            }
+        }
+
+        // 상단 보유 금액 표시 업데이트
+        function updateBalance(cashKrw, cashUsd) {
+            userCashKRW = cashKrw;
+            userCashUSD = cashUsd;
+            $('#my-money').text(Math.floor(cashKrw).toLocaleString() + "₩");
+            $('#my-money-usd').text("$" + cashUsd.toLocaleString(undefined, { minimumFractionDigits: 2 }));
+        }
+
+        // 주식 시세 목록 로드
+        function loadStocks() {
+            $.ajax({
+                url: '/trade/list', method: 'GET', success: (res) => {
+                    if (res.stocks.length === 0) { setTimeout(loadStocks, 1000); return; }
+                    $('#sim-day').text(res.day); // 날짜 표시
+                    currentExRate = res.rate;
+                    $('#current-rate').text(currentExRate.toFixed(2));
+
+                    let html = '';
+                    let optionHtml = '<option value="">선택하세요</option>';
+                    res.stocks.forEach(s => {
+                        companyPrices[s.name] = s.price;
+                        companyCurrencies[s.name] = s.currency;
+                        let priceStr = s.currency === 'USD' ? `$${s.price.toFixed(2)}` : `${s.price.toLocaleString()}₩`;
+                        let badge = s.currency === 'USD' ? '<span class="badge bg-success">USD</span>' : '<span class="badge bg-secondary">KRW</span>';
+
+                        let yieldStr = '-';
+                        if (s.dividend_yield > 0) {
+                            yieldStr = `<span class="text-warning fw-bold">${s.dividend_yield}%</span>`;
+                        } else {
+                            yieldStr = `<span class="text-muted small">0%</span>`;
+                        }
+
+                        html += `<tr>
+                        <td class="fw-bold">${s.name}</td>
+                        <td class="text-info">${priceStr}</td>
+                        <td>${badge}</td>
+                        <td>${yieldStr}</td> 
+                        <td><button class="btn btn-sm btn-success" onclick="openChart('${s.name}')">차트</button></td>
+                        <td><button class="btn btn-sm btn-outline-light" onclick="setOrder('${s.name}', ${s.price}, '${s.currency}')">선택</button></td>
+                     </tr>`;
+
+                        optionHtml += `<option value="${s.name}">${s.name}</option>`;
+                    });
+                    $('#market-list').html(html);
+
+                    if ($('#order-company').children('option').length <= 1) $('#order-company').html(optionHtml);
+                    const sel = $('#order-company').val();
+                    if (sel && companyPrices[sel]) { $('#order-price').val(companyPrices[sel]); updateMaxInfo(); }
+                }
+            });
+        }
+
+        // 환전 모달 로직
+        $('#exchangeModal').on('show.bs.modal', function () {
+            $('#ex-rate-display').text(currentExRate.toFixed(2));
+            $('#ex-bal-krw').text(Math.floor(userCashKRW).toLocaleString() + "₩");
+            $('#ex-bal-usd').text(userCashUSD.toLocaleString(undefined, { minimumFractionDigits: 2 }) + "$");
+            $('#ex-input-source').val(''); $('#ex-input-target').val('');
+            setExchangeMode('KRW_TO_USD');
+            $('#tab-buy-usd').tab('show');
+        });
+
+        function setExchangeMode(mode) {
+            currentExchangeMode = mode;
+            $('#ex-input-source').val(''); $('#ex-input-target').val('');
+            if (mode === 'KRW_TO_USD') {
+                $('#label-source').text('KRW'); $('#label-target').text('USD');
+                $('#ex-input-source').attr('placeholder', '원화 입력'); $('#ex-input-target').attr('placeholder', '달러 입력');
+            } else {
+                $('#label-source').text('USD'); $('#label-target').text('KRW');
+                $('#ex-input-source').attr('placeholder', '달러 입력'); $('#ex-input-target').attr('placeholder', '원화 입력');
+            }
+        }
+
+        function calcExchange(trigger) {
+            const rate = currentExRate;
+            if (trigger === 'source') {
+                const sourceVal = parseFloat($('#ex-input-source').val());
+                if (isNaN(sourceVal)) { $('#ex-input-target').val(''); return; }
+                if (currentExchangeMode === 'KRW_TO_USD') $('#ex-input-target').val((sourceVal / rate).toFixed(2));
+                else $('#ex-input-target').val(Math.floor(sourceVal * rate));
+            } else {
+                const targetVal = parseFloat($('#ex-input-target').val());
+                if (isNaN(targetVal)) { $('#ex-input-source').val(''); return; }
+                if (currentExchangeMode === 'KRW_TO_USD') $('#ex-input-source').val(Math.ceil(targetVal * rate));
+                else $('#ex-input-source').val((targetVal / rate).toFixed(2));
+            }
+        }
+
+        function executeExchange() {
+            const amount = parseFloat($('#ex-input-source').val());
+            if (!amount || amount <= 0) { alert("금액을 올바르게 입력해주세요."); return; }
+            if (currentExchangeMode === 'KRW_TO_USD' && amount > userCashKRW) { alert("원화 잔액이 부족합니다."); return; }
+            if (currentExchangeMode === 'USD_TO_KRW' && amount > userCashUSD) { alert("달러 잔액이 부족합니다."); return; }
+
+            $.ajax({
+                url: '/trade/exchange', method: 'POST', contentType: 'application/json', data: JSON.stringify({ type: currentExchangeMode, amount: amount }),
+                success: (res) => { alert(res.message); bootstrap.Modal.getInstance(document.getElementById('exchangeModal')).hide(); refreshAll(); },
+                error: (err) => alert(err.responseJSON ? err.responseJSON.message : "환전에 실패했습니다.")
+            });
+        }
+
+        // 포트폴리오 로드
+        function loadPortfolio(background = false) {
+            $.ajax({
+                url: '/auth/me', method: 'GET', success: (res) => {
+                    if (res.loggedIn) updateBalance(Number(res.money), Number(res.money_usd || 0));
+                }
+            });
+
+            $.ajax({
+                url: '/trade/portfolio', method: 'GET', success: (data) => {
+                    let html = '';
+                    userHoldings = {};
+                    let totalAsset = userCashKRW + (userCashUSD * currentExRate);
+
+                    data.forEach(p => {
+                        userHoldings[p.company] = p.quantity;
+                        let currency = companyCurrencies[p.company] || 'KRW';
+                        let priceStr = currency === 'USD' ? `$${p.current_price.toFixed(2)}` : `${p.current_price.toLocaleString()}₩`;
+                        let avgStr = currency === 'USD' ? `$${p.average_price.toFixed(2)}` : `${Number(p.average_price).toLocaleString()}₩`;
+                        let val = p.current_price * p.quantity;
+                        if (currency === 'USD') val *= currentExRate;
+                        totalAsset += val;
+                        const color = p.profit_rate >= 0 ? 'text-up' : 'text-down';
+                        html += `<tr><td class="fw-bold">${p.company}</td><td>${p.quantity}</td><td class="text-muted">${avgStr}</td><td>${priceStr}</td><td>${currency}</td><td class="${color}">${p.profit_rate}%</td><td><button class="btn btn-sm btn-secondary text-white" onclick="setOrder('${p.company}', ${p.current_price}, '${currency}'); switchTab('dashboard');">관리</button></td></tr>`;
+                    });
+
+                    $('#total-asset').text(Math.floor(totalAsset).toLocaleString() + "₩");
+                    if (background) updateMaxInfo();
+                    else {
+                        $('#portfolio-list').html(html || '<tr><td colspan="7" class="text-center text-muted py-3">보유한 주식이 없습니다.</td></tr>');
+                        renderPortfolioChart(data);
+                        updateMaxInfo();
+                    }
+                }
+            });
+        }
+
+        // 주문 관련 함수
+        function setOrder(name, price, currency) {
+            $('#order-company').val(name); $('#order-price').val(price); $('#order-currency').text(currency); updateMaxInfo(); $('#order-qty').focus();
+        }
+        $('#order-company').on('change', function () { const n = $(this).val(); if (n && companyPrices[n]) { $('#order-price').val(companyPrices[n]); $('#order-currency').text(companyCurrencies[n]); updateMaxInfo(); } });
+
+        function updateMaxInfo() {
+            const n = $('#order-company').val(), p = parseFloat($('#order-price').val()), cur = companyCurrencies[n];
+            if (!n || !p) { $('#max-buy').text('0'); $('#max-sell').text('0'); return; }
+            let avail = cur === 'USD' ? userCashUSD : userCashKRW;
+            $('#max-buy').text(Math.floor(avail / p)); $('#max-sell').text(userHoldings[n] || 0);
+        }
+
+        function setMax(t) { if (t === 'buy') $('#order-qty').val($('#max-buy').text()); if (t === 'sell') $('#order-qty').val($('#max-sell').text()); }
+
+        function sendOrder(t) {
+            const c = $('#order-company').val(), p = parseFloat($('#order-price').val()), q = parseInt($('#order-qty').val());
+            if (!c || !p || q <= 0) { alert("주문 정보를 확인해주세요."); return; }
+            $.ajax({
+                url: `/trade/${t}`, method: 'POST', contentType: 'application/json', data: JSON.stringify({ company: c, price: p, quantity: q }),
+                success: (r) => { alert(r.message); $('#order-qty').val(1); checkSession(); if ($('#tab-portfolio').is(':visible')) loadPortfolio(false); else loadPortfolio(true); setTimeout(loadAssetHistory, 100); },
+                error: (e) => alert(e.responseJSON ? e.responseJSON.message : '주문에 실패했습니다.')
+            });
+        }
+
+        // 차트 및 기타 유틸리티
+        function loadAssetHistory() {
+            $.ajax({
+                url: '/trade/asset-history', method: 'GET', success: (r) => {
+                    if (assetChart) assetChart.destroy();
+                    const d = r.map(i => i.x), v = r.map(i => i.y);
+                    assetChart = new ApexCharts(document.querySelector("#asset-chart"), { series: [{ name: 'Total Asset', data: v }], chart: { type: 'line', height: 250, background: 'transparent', toolbar: { show: false }, animations: { enabled: false } }, theme: { mode: 'dark' }, colors: ['#00E396'], stroke: { curve: 'smooth', width: 3 }, xaxis: { categories: d, type: 'category', tickAmount: 6, labels: { show: true, style: { colors: '#9a9a9a', fontSize: '12px' }, hideOverlappingLabels: true }, tooltip: { enabled: false }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { labels: { style: { colors: '#9a9a9a' }, formatter: (v) => v.toLocaleString() } }, grid: { borderColor: '#444', strokeDashArray: 4 }, markers: { size: 0, hover: { size: 6 } }, tooltip: { theme: 'dark', y: { formatter: (v) => v.toLocaleString() + "₩" } } });
+                    assetChart.render();
+                }
+            });
+        }
+
+        function renderPortfolioChart(h) {
+            let l = ['Cash'], s = [userCashKRW + userCashUSD * currentExRate];
+            h.forEach(i => {
+                l.push(i.company);
+                let v = i.current_price * i.quantity;
+                if (companyCurrencies[i.company] === 'USD') v *= currentExRate;
+                s.push(v);
+            });
+
+            if (portfolioChart) {
+                portfolioChart.updateOptions({ labels: l });
+                portfolioChart.updateSeries(s);
+            } else {
+                portfolioChart = new ApexCharts(document.querySelector("#portfolio-chart"), {
+                    series: s,
+                    labels: l,
+                    chart: { type: 'donut', height: 300, background: 'transparent' },
+                    theme: { mode: 'dark' },
+                    legend: { position: 'bottom' },
+                    plotOptions: {
+                        pie: {
+                            donut: {
+                                labels: {
+                                    show: true,
+                                    total: {
+                                        show: true,
+                                        color: '#fff',
+                                        label: 'Total Asset',
+                                        formatter: function (w) {
+                                            const total = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
+                                            return Math.floor(total).toLocaleString() + "₩";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                portfolioChart.render();
+            }
+        }
+
+        function nextDay() { $.ajax({ url: '/trade/next-day', method: 'POST', success: () => refreshAll() }); }
+
+        function fastForward() {
+            const d = $('#skip-count').val();
+            $.ajax({
+                url: '/trade/fast-forward', method: 'POST', contentType: 'application/json', data: JSON.stringify({ days: d }),
+                success: (res) => { bootstrap.Modal.getInstance(document.getElementById('timeTravelModal')).hide(); refreshAll(); alert(res.day + "으로 이동이 완료되었습니다."); },
+                error: (x) => alert(x.responseJSON.message)
+            });
+        }
+
+        function jumpToDate() {
+            const d = $('#target-date').val();
+            $.ajax({
+                url: '/trade/jump-to-date', method: 'POST', contentType: 'application/json', data: JSON.stringify({ date: d }),
+                success: (res) => { bootstrap.Modal.getInstance(document.getElementById('timeTravelModal')).hide(); refreshAll(); alert(res.day + "으로 이동이 완료되었습니다."); },
+                error: (x) => alert("유효하지 않은 날짜이거나 이동할 수 없습니다.")
+            });
+        }
+
+        function openChart(n) {
+            $('#chart-title').text(n + ' 차트');
+            new bootstrap.Modal(document.getElementById('chartModal')).show();
+            $.ajax({
+                url: '/trade/chart/' + encodeURIComponent(n), method: 'GET',
+                success: (d) => {
+                    if (chartInstance) chartInstance.destroy();
+                    chartInstance = new ApexCharts(document.querySelector("#apex-chart"), { series: [{ name: 'candle', data: d }], chart: { type: 'candlestick', height: 350, background: 'transparent', toolbar: { show: false } }, theme: { mode: 'dark' }, xaxis: { type: 'category', tickAmount: 10, labels: { formatter: (v) => v } }, yaxis: { tooltip: { enabled: true } }, plotOptions: { candlestick: { colors: { upward: '#00f2c3', downward: '#ff3e66' } } } }); chartInstance.render();
+                }
+            });
+        }
+
+        function loadHistory() {
+            $.ajax({
+                url: '/trade/history',
+                method: 'GET',
+                success: (l) => {
+                    let h = '';
+                    l.forEach(i => {
+                        let b = '';
+                        if (i.type === 'BUY') b = '<span class="badge bg-danger">매수</span>';
+                        else if (i.type === 'SELL') b = '<span class="badge bg-info">매도</span>';
+                        else if (i.type === 'DIVIDEND') b = '<span class="badge bg-warning text-dark">배당금</span>';
+
+                        let totalVal = Number(i.total_price);
+                        let c = i.currency === 'USD' ? `$${totalVal.toFixed(2)}` : `${totalVal.toLocaleString()}₩`;
+
+                        let qty = i.type === 'DIVIDEND' ? '-' : i.quantity;
+                        let price = i.type === 'DIVIDEND' ? '-' : (
+                            i.currency === 'USD' ? `$${Number(i.price).toFixed(2)}` : `${Number(i.price).toLocaleString()}₩`
+                        );
+
+                        h += `<tr>
+                        <td class="text-muted small">${new Date(i.created_at).toLocaleString()}</td>
+                        <td class="text-info fw-bold">${i.sim_date}</td>
+                        <td>${b}</td>
+                        <td>${i.company_name}</td>
+                        <td>${qty}</td>
+                        <td>${price}</td>
+                        <td class="fw-bold">${c}</td>
+                      </tr>`;
+                    });
+                    $('#history-list').html(h);
+                }
+            });
+        }
+
+        function login() {
+            $.ajax({
+                url: '/auth/login', method: 'POST', contentType: 'application/json', data: JSON.stringify({ username: $('#login-id').val(), password: $('#login-pw').val() }),
+                success: () => checkSession(),
+                error: () => alert('아이디 또는 비밀번호를 확인해주세요.')
+            });
+        }
+
+        function register() {
+            const u = $('#reg-id').val(), p = $('#reg-pw').val();
+            if (!u || !p) return;
+            $.ajax({
+                url: '/auth/register', method: 'POST', contentType: 'application/json', data: JSON.stringify({ username: u, password: p }),
+                success: (r) => { alert(r.message); bootstrap.Modal.getInstance(document.getElementById('registerModal')).hide(); },
+                error: () => alert('회원가입 중 오류가 발생했습니다. 다른 아이디를 사용해보세요.')
+            });
+        }
+
+        function logout() {
+            $.ajax({ url: '/auth/logout', method: 'POST', success: () => location.reload() });
+        }
+
+        // 타임머신 모달이 열릴 때 탭 상태 초기화
+        $('#timeTravelModal').on('show.bs.modal', function () {
+            // Bootstrap 탭 인스턴스를 가져와서 첫 번째 탭을 강제로 표시
+            const firstTabEl = document.querySelector('#tab-skip-link');
+            const firstTab = new bootstrap.Tab(firstTabEl);
+            firstTab.show();
+
+            // 혹시 모를 충돌 방지를 위해 입력값 초기화
+            $('#skip-count').val(30);
+            $('#target-date').val('');
+        });
+    </script>
+</body>
+
+</html>

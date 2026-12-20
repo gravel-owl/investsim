@@ -1,0 +1,103 @@
+version: '3.0'
+
+services:
+  # 1. 리버스 프록시 (진입점)
+  proxy:
+    image: nginx:alpine
+    container_name: stock-proxy
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - frontend
+      - auth-server
+      - trade-server
+    networks:
+      - app-network
+
+  # 2. 프론트엔드 (정적 파일)
+  frontend:
+    build: ./frontend
+    container_name: stock-frontend
+    restart: always
+    networks:
+      - app-network
+
+  # 3. 인증 서버 (Node.js)
+  auth-server:
+    build: ./auth-server
+    container_name: stock-auth-node
+    restart: always
+    environment:
+      - DB_HOST=db
+      - DB_USER=root
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+      - REDIS_HOST=redis-master
+      - REDIS_PORT=6379
+      - SESSION_SECRET=${SESSION_SECRET:?.env에 SESSION_SECRET을 넣어 주세요}
+    depends_on:
+      - db
+      - redis-master
+    networks:
+      - app-network
+
+  # 4. 거래 서버 (Python)
+  trade-server:
+    build: ./trade-server
+    container_name: stock-trade-python
+    restart: always
+    environment:
+      - DB_HOST=db
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+      - REDIS_HOST=redis-master
+    depends_on:
+      - db
+      - redis-master
+    networks:
+      - app-network
+
+  # 5. 데이터베이스 (MariaDB)
+  db:
+    image: mariadb:10.6 
+    container_name: stock-db
+    restart: always
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    volumes:
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - db_data:/var/lib/mysql
+    networks:
+      - app-network
+
+  # 6. 세션 스토어 (Redis Master)
+  redis-master:
+    image: redis:alpine
+    container_name: stock-redis-master
+    restart: always
+    networks:
+      - app-network
+      
+  # 7. 세션 스토어 (Redis Slave)
+  redis-slave:
+    image: redis:alpine
+    container_name: stock-redis-slave
+    restart: always
+    command: redis-server --slaveof redis-master 6379
+    depends_on:
+      - redis-master
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  db_data:

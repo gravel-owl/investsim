@@ -1,0 +1,7 @@
+flask
+redis
+pymysql
+cryptography
+requests
+yfinance
+pandas
